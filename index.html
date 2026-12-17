@@ -25,11 +25,12 @@ const size=()=>Math.ceil(s.ids.length/s.k)
 function resume(){s.log.length>=4*size()?report():play()}
 function group(){return s.queue.slice(0,s.k)}
 function play(){order=[];let n=s.log.length
-show('<h2>'+(s.k==2?'你更喜欢谁？':'按喜欢程度依次点选')+'</h2>第 '+(1+Math.floor(n/size()))+' 轮 · '+(n%size()+1)+' / '+size()+' 组<progress value='+n+' max='+4*size()+'></progress><p>'+(n<size()?'再选 '+(size()-n)+' 组即可查看基础报告':'基础报告已解锁，继续比较可细化排名')+'</p><div class="grid pick">'+group().map(i=>card(i,'pick')).join('')+'</div>'+(group().length>2?'<button class=go id=submitBtn disabled onclick="finish(order)">按喜好从高到低点选</button>':'')+'<div class=row><button onclick="undo()" '+(!n?'disabled':'')+'>撤销上组</button><button onclick="finish(null)">一样喜欢</button></div>'+(n>=size()?'<button class=go onclick="report()">查看报告</button>':'')+'<p><button onclick="home()">返回首页</button></p>')}
+show('<h2>'+(s.k==2?'你更喜欢谁？':'按喜欢程度依次点选')+'</h2>第 '+(1+Math.floor(n/size()))+' 轮 · '+(n%size()+1)+' / '+size()+' 组<progress value='+n+' max='+4*size()+'></progress><p>'+(n<size()?'再选 '+(size()-n)+' 组即可查看基础报告':'基础报告已解锁，继续比较可细化排名')+'</p><div class="grid pick">'+group().map(i=>card(i,'pick')).join('')+'</div>'+(group().length>2?'<p id=submitBtn>按喜好从高到低点选，最后一人自动排末位</p>':'')+'<div class=row><button onclick="undo()" '+(!n?'disabled':'')+'>撤销上组</button><button onclick="finish(null)">一样喜欢</button></div>'+(n>=size()?'<button class=go onclick="report()">查看报告</button>':'')+'<p><button onclick="home()">返回首页</button></p>')}
 function pick(i,t){if(group().length==2)return finish([i,...group().filter(x=>x!=i)])
 order=order.includes(i)?order.filter(x=>x!=i):order.concat(i)
+; if(order.length===group().length-1)return finish([...order,...group().filter(x=>!order.includes(x))]);
 document.querySelectorAll('.pick button').forEach((e,j)=>{let r=order.indexOf(group()[j])+1;e.dataset.r=r;e.classList.toggle('on',!!r)})
-submitBtn.disabled=order.length!=group().length;submitBtn.textContent=submitBtn.disabled?'还需选择 '+(group().length-order.length)+' 人 · 再点可取消':'确认顺序'}
+document.getElementById('submitBtn').textContent='再选 '+(group().length-order.length-1)+' 人自动完成 · 再点已选可取消'}
 function rank(){let v=all.map(()=>0)
 for(let {g,o} of s.log){let a=o||g;for(let x=0;x<a.length;x++)for(let y=x+1;y<a.length;y++){let i=a[x],j=a[y],d=40*((o?1:.5)-1/(1+10**((v[j]-v[i])/200)))/(a.length-1);v[i]+=d;v[j]-=d}}
 return {v,ids:s.ids.slice().sort((a,b)=>v[b]-v[a])}}
