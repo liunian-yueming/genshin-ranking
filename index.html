@@ -14,7 +14,7 @@ function show(html){app.innerHTML=html;document.querySelectorAll('canvas').forEa
 const face=i=>'<canvas width=216 height=216 data-i='+i+'></canvas>'
 const card=(i,fn)=>'<button class="card" onclick="'+fn+'('+i+',this)">'+face(i)+'<span>'+names[i]+'</span></button>'
 function home(){
-show('<h1>从<b>夯</b>到<em>拉</em></h1>选出你的提瓦特心头好<div class=fan>'+[63,18,6,91,65].map((i,n)=>'<div style="display:contents;--a:'+((n-2)*9)+'deg;--y:'+((n-2)**2*4)+'px">'+face(i)+'</div>').join('')+'</div>'+(s?'<button class=go onclick="resume()">继续上次的排序 · 已完成 '+s.log.length+' 组</button>':'')+'<section><h3>每组比较几人？</h3><div class=row>'+[2,3,4,5].map(n=>'<button class="'+(k==n?'on':'')+'" onclick="k='+n+';home()">'+n+' 人</button>').join('')+'</div><p id=info></p><button id=startBtn class=go onclick="start()">开始排序　→</button><details><summary>自选角色 · <b id=count></b></summary><input placeholder="搜索角色" oninput="filterList(this.value)"><div class=row><button onclick="pool=all.slice();update()">全选</button><button onclick="pool=[];update()">清空</button><button onclick="pool=shuffle(all).slice(0,20);update()">随机 20 人</button></div><div class=grid id=list>'+all.map(i=>card(i,'toggle')).join('')+'</div><footer><button class=go id=bottom onclick="start()"></button></footer></details></section><p>进度仅保存在本机浏览器 · 非官方同人页面</p>');update()}
+show('<h1>从<b>夯</b>到<em>拉</em></h1>选出你的提瓦特心头好<div class=fan>'+[63,18,6,91,65].map((i,n)=>'<div style="display:contents;--a:'+((n-2)*9)+'deg;--y:'+((n-2)**2*4)+'px">'+face(i)+'</div>').join('')+'</div>'+(s?'<button class=go onclick="resume()">' + (s.viewReport?'查看上次报告':'继续上次的排序') + ' · 已完成 '+s.log.length+' 组</button>':'')+'<section><h3>每组比较几人？</h3><div class=row>'+[2,3,4,5].map(n=>'<button class="'+(k==n?'on':'')+'" onclick="k='+n+';home()">'+n+' 人</button>').join('')+'</div><p id=info></p><button id=startBtn class=go onclick="start()">开始排序　→</button><details><summary>自选角色 · <b id=count></b></summary><input placeholder="搜索角色" oninput="filterList(this.value)"><div class=row><button onclick="pool=all.slice();update()">全选</button><button onclick="pool=[];update()">清空</button><button onclick="pool=shuffle(all).slice(0,20);update()">随机 20 人</button></div><div class=grid id=list>'+all.map(i=>card(i,'toggle')).join('')+'</div><footer><button class=go id=bottom onclick="start()"></button></footer></details></section><p>进度仅保存在本机浏览器 · 非官方同人页面</p>');update()}
 function filterList(q){[...list.children].forEach((t,i)=>t.hidden=!names[i].includes(q.trim()))}
 function toggle(i){pool=pool.includes(i)?pool.filter(a=>a!=i):pool.concat(i);update()}
 function update(){let n=pool.length;count.textContent=n+' / '+all.length;bottom.textContent='开始排序 · '+n+' 人';bottom.disabled=startBtn.disabled=n<k;info.textContent=n<k?'请至少选择 '+k+' 人':'选好 '+Math.ceil(n/k)+' 组即可看基础报告，最多比较 4 轮';[...list.children].forEach((t,i)=>t.classList.toggle('off',!pool.includes(i)))}
@@ -22,24 +22,24 @@ function shuffle(a){return a.map(i=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]).ma
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{msg.textContent='浏览器无法保存进度，请在本页完成排序'}}
 function start(){if(s&&!confirm('开始新排序会替换上次进度，确定继续？'))return;s={ids:pool,k,queue:shuffle(pool),log:[]};save();play()}
 const size=()=>Math.ceil(s.ids.length/s.k)
-function resume(){s.log.length>=4*size()?report():play()}
+function resume(){if(s.viewReport||s.log.length>=4*size())return report();const draft=s.draft||[];play();for(const i of draft)if(group().includes(i))pick(i)}
 function group(){return s.queue.slice(0,s.k)}
-function play(){order=[];let n=s.log.length
-show('<h2>'+(s.k==2?'你更喜欢谁？':'按喜欢程度依次点选')+'</h2>第 '+(1+Math.floor(n/size()))+' 轮 · '+(n%size()+1)+' / '+size()+' 组<progress value='+n+' max='+4*size()+'></progress><p>'+(n<size()?'再选 '+(size()-n)+' 组即可查看基础报告':'基础报告已解锁，继续比较可细化排名')+'</p><div class="grid pick">'+group().map(i=>card(i,'pick')).join('')+'</div>'+(group().length>2?'<p id=submitBtn>按喜好从高到低点选，最后一人自动排末位</p>':'')+'<div class=row><button onclick="undo()" '+(!n?'disabled':'')+'>撤销上组</button><button onclick="finish(null)">一样喜欢</button></div>'+(n>=size()?'<button class=go onclick="report()">查看报告</button>':'')+'<p><button onclick="home()">返回首页</button></p>')}
+function play(){s.viewReport=false;s.draft=[];save();order=[];let n=s.log.length
+show('<h2>'+(group().length==2?'你更喜欢谁？':'按喜欢程度依次点选')+'</h2>第 '+(1+Math.floor(n/size()))+' 轮 · '+(n%size()+1)+' / '+size()+' 组<progress value='+n+' max='+4*size()+'></progress><p>'+(n<size()?'再选 '+(size()-n)+' 组即可查看基础报告':'基础报告已解锁，继续比较可细化排名')+'</p><div class="grid pick">'+group().map(i=>card(i,'pick')).join('')+'</div>'+(group().length>2?'<p id=submitBtn>最后一人自动排末位，随后自动换组</p>':'')+'<div class=row><button onclick="undo()" '+(!n?'disabled':'')+'>撤销上组</button><button onclick="finish(null)">一样喜欢</button></div>'+(n>=size()?'<button class=go onclick="report()">查看报告</button>':'')+'<p><button onclick="home()">返回首页</button></p>')}
 function pick(i,t){if(group().length==2)return finish([i,...group().filter(x=>x!=i)])
-order=order.includes(i)?order.filter(x=>x!=i):order.concat(i)
+order=order.includes(i)?order.filter(x=>x!=i):order.concat(i);s.draft=order;save()
 ; if(order.length===group().length-1)return finish([...order,...group().filter(x=>!order.includes(x))]);
 document.querySelectorAll('.pick button').forEach((e,j)=>{let r=order.indexOf(group()[j])+1;e.dataset.r=r;e.classList.toggle('on',!!r)})
 document.getElementById('submitBtn').textContent='再选 '+(group().length-order.length-1)+' 人自动完成 · 再点已选可取消'}
 function rank(){let v=all.map(()=>0)
 for(let {g,o} of s.log){let a=o||g;for(let x=0;x<a.length;x++)for(let y=x+1;y<a.length;y++){let i=a[x],j=a[y],d=40*((o?1:.5)-1/(1+10**((v[j]-v[i])/200)))/(a.length-1);v[i]+=d;v[j]-=d}}
 return {v,ids:s.ids.slice().sort((a,b)=>v[b]-v[a])}}
-function finish(o){let g=group();s.log.push({g,o,q:s.queue});s.queue=s.queue.slice(s.k)
+function finish(o){s.draft=[];let g=group();s.log.push({g,o,q:s.queue});s.queue=s.queue.slice(s.k)
 if(s.queue.length==1)s.queue.push(g[Math.floor(Math.random()*g.length)])
 if(!s.queue.length){let {v}=rank();let noise=all.map(()=>Math.random()*18);s.queue=shuffle(s.ids).sort((a,b)=>v[b]+noise[b]-v[a]-noise[a])}
 save();if(s.log.length%size()==0)report();else play()}
-function undo(){s.queue=s.log.pop().q;save();play()}
-function report(){
+function undo(){s.draft=[];s.viewReport=false;s.queue=s.log.pop().q;save();play()}
+function report(){s.viewReport=true;s.draft=[];save();
 let n=s.log.length,{v,ids}=rank(),tiers=[[],[],[],[],[]]
 ids.forEach((i,j)=>{let mid=(ids.findIndex(x=>v[x]==v[i])+ids.filter(x=>v[x]>=v[i]).length-1)/2;tiers[Math.round(mid*4/(ids.length-1))].push(i)})
 show('<h2>'+(n==size()?'基础':'我的')+'偏好报告</h2><p>按对手分数和选择顺序计分，按名次分五档，同分同档。</p><div class=row>'+(n<size()*4?'<button onclick="play()">继续细排</button>':'')+'<button onclick="undo()">撤销上组</button><button onclick="home()">回首页</button></div><img id=poster alt="五档角色榜"><a class=go style="display:block" id=downloadPic download="原神角色偏好榜.png">保存分享长图</a><p>手机也可以长按图片保存</p>')
